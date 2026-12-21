@@ -7,6 +7,7 @@ from app.core.security import hash_password
 from app.db.session import create_session
 from app.models.access import Role, User
 from app.models.company import Company
+from app.services.access_service import update_membership
 
 
 def main():
@@ -24,9 +25,12 @@ def main():
                 raise SystemExit("Run the initial Alembic migration first")
             if session.scalar(select(User.id).where(User.role_id == role.id).limit(1)) is not None:
                 raise SystemExit("A super-admin user already exists; bootstrap is disabled")
-            session.add(User(company_id=company.id, user_id=user_id, name=name,
-                             password_hash=hash_password(password), role_id=role.id,
-                             status="active", token_version=0))
+            user = User(user_id=user_id, name=name,
+                        password_hash=hash_password(password), role_id=role.id,
+                        status="active", token_version=0)
+            session.add(user)
+            session.flush()
+            update_membership(session, user.id, company.id, "active")
     print("Initial super-admin created")
 
 

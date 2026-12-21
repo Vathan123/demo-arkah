@@ -46,13 +46,13 @@ def next_session_cutoff(now: datetime) -> datetime:
     return session_cutoff(now) + timedelta(days=1)
 
 
-def create_access_token(user_id: UUID, token_version: int, csrf: str, role: str) -> str:
+def create_access_token(user_id: UUID, token_version: int, csrf: str, role: str, session_id: UUID) -> str:
     settings = get_settings()
     if len(settings.jwt_secret.encode("utf-8")) < 32:
         raise ValueError("JWT_SECRET must contain at least 32 bytes")
     now = datetime.now(UTC)
     return jwt.encode(
-        {"sub": str(user_id), "id": str(user_id), "role": role,
+        {"sub": str(user_id), "id": str(user_id), "role": role, "sid": str(session_id),
          "ver": token_version, "csrf": csrf, "iat": now,
          "exp": min(now + timedelta(minutes=settings.token_expire_minutes), next_session_cutoff(now))},
         settings.jwt_secret, algorithm="HS256",

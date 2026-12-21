@@ -27,7 +27,7 @@ def test_jwt_requires_secret_and_rejects_tampering(monkeypatch):
     monkeypatch.setenv("JWT_SECRET", "x" * 32)
     get_settings.cache_clear()
     try:
-        token = create_access_token(UUID("12345678-1234-4234-8234-123456789abc"), 4, "csrf-test", "super-admin")
+        token = create_access_token(UUID("12345678-1234-4234-8234-123456789abc"), 4, "csrf-test", "super-admin", UUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"))
         claims = decode_access_token(token)
         assert claims["sub"] == "12345678-1234-4234-8234-123456789abc"
         assert claims["id"] == "12345678-1234-4234-8234-123456789abc"

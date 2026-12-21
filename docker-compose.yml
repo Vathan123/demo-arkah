@@ -28,13 +28,14 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
       ALLOWED_ORIGINS: '${ALLOWED_ORIGINS:-[]}'
+      ALLOW_NGROK_ORIGINS: ${ALLOW_NGROK_ORIGINS:-true}
       LOGIN_WINDOW_MINUTES: ${LOGIN_WINDOW_MINUTES:-15}
       LOGIN_ACCOUNT_FAILURES: ${LOGIN_ACCOUNT_FAILURES:-5}
       LOGIN_IP_REQUESTS: ${LOGIN_IP_REQUESTS:-100}
       TOKEN_EXPIRE_MINUTES: ${TOKEN_EXPIRE_MINUTES:-60}
       BCRYPT_ROUNDS: ${BCRYPT_ROUNDS:-12}
     ports:
-      - "8000:8000"
+      - "${API_HOST_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -45,5 +46,21 @@ services:
       target: test
     environment:
       DATABASE_URL: postgresql+psycopg://arakh:arakh@db:5432/arakh
+  extraction-worker:
+    build:
+      context: .
+      target: runtime
+    command: ["python", "-m", "app.workers.extraction_worker"]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://arakh:arakh@db:5432/arakh
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
+      SUPABASE_BUCKET: ${SUPABASE_BUCKET:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+    depends_on:
+      db:
+        condition: service_healthy
 volumes:
   postgres_data:

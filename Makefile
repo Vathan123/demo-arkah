@@ -1,4 +1,4 @@
-.PHONY: help build up down logs test lint migrate
+.PHONY: help build up down logs test lint migrate worker
 
 help:
 	@echo "build    Build API image"
@@ -8,18 +8,22 @@ help:
 	@echo "test     Run tests in Docker"
 	@echo "lint     Run Ruff in Docker"
 	@echo "migrate  Apply existing manually written migrations"
+	@echo "worker   Start the extraction worker"
 
 build:
 	docker compose build api
 
 up:
-	docker compose up --build -d api
+	docker compose up --build -d api extraction-worker
 
 down:
 	docker compose down
 
 logs:
-	docker compose logs -f api db
+	docker compose logs -f api db extraction-worker
+
+worker:
+	docker compose up --build -d extraction-worker
 
 test:
 	docker compose run --build --rm test

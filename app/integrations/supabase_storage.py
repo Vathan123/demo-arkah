@@ -1,4 +1,4 @@
-"""Server-side profile-image storage. Bucket must already exist and be public."""
+"""Server-side image storage. The bucket must already exist and be public."""
 from uuid import UUID
 
 import io
@@ -20,7 +20,7 @@ IMAGE_FORMATS = {"JPEG": ("jpg", "image/jpeg"), "PNG": ("png", "image/png"),
                  "WEBP": ("webp", "image/webp")}
 
 
-def _configuration():
+def _configuration(kind: str):
     settings = get_settings()
     base = settings.supabase_url.rstrip("/")
     parsed = urlsplit(base)
@@ -30,14 +30,14 @@ def _configuration():
             or parsed.path not in ("", "/") or parsed.query or parsed.fragment
             or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", bucket)
             or not key):
-        raise HTTPException(503, "Profile image storage is not configured")
+        raise HTTPException(503, f"{kind.capitalize()} image storage is not configured")
     headers = {"apikey": key}
     if not key.startswith("sb_secret_"):
         headers["Authorization"] = f"Bearer {key}"
     return base, bucket, headers
 
 
-def upload_profile_image(image: UploadFile, company_id: UUID) -> tuple[str, str]:
+def _upload_image(image: UploadFile, company_id: UUID, directory: str, kind: str) -> tuple[str, str]:
     content = image.file.read(MAX_IMAGE_BYTES + 1)
     if not content or len(content) > MAX_IMAGE_BYTES:
         raise HTTPException(422, "Image must be non-empty and at most 5 MB")
@@ -53,8 +53,8 @@ def upload_profile_image(image: UploadFile, company_id: UUID) -> tuple[str, str]
             Image.DecompressionBombWarning):
         raise HTTPException(422, "Upload a valid JPEG, PNG or WebP image") from None
     extension, content_type = IMAGE_FORMATS[image_format]
-    base, bucket, headers = _configuration()
-    object_path = f"profiles/{company_id}/{uuid4().hex}.{extension}"
+    base, bucket, headers = _configuration(kind)
+    object_path = f"{directory}/{company_id}/{uuid4().hex}.{extension}"
     headers.update({"Content-Type": content_type, "x-upsert": "false"})
     url = f"{base}/storage/v1/object/{quote(bucket, safe='')}/{object_path}"
     try:
@@ -62,16 +62,32 @@ def upload_profile_image(image: UploadFile, company_id: UUID) -> tuple[str, str]
                             follow_redirects=False)
         result.raise_for_status()
     except httpx.HTTPError:
-        logger.warning("Supabase profile upload failed")
-        raise HTTPException(502, "Profile image upload failed") from None
+        logger.warning("Supabase %s upload failed", kind)
+        raise HTTPException(502, f"{kind.capitalize()} image upload failed") from None
     return f"{base}/storage/v1/object/public/{quote(bucket, safe='')}/{object_path}", object_path
 
 
-def delete_profile_image(object_path: str) -> None:
+def _delete_image(object_path: str, kind: str) -> None:
     try:
-        base, bucket, headers = _configuration()
+        base, bucket, headers = _configuration(kind)
         url = f"{base}/storage/v1/object/{quote(bucket, safe='')}/{object_path}"
         result = httpx.delete(url, headers=headers, timeout=20.0, follow_redirects=False)
         result.raise_for_status()
     except (httpx.HTTPError, HTTPException):
-        logger.error("Could not clean up profile image at storage path %s", object_path)
+        logger.error("Could not clean up %s image at storage path %s", kind, object_path)
+
+
+def upload_profile_image(image: UploadFile, company_id: UUID) -> tuple[str, str]:
+    return _upload_image(image, company_id, "profiles", "profile")
+
+
+def delete_profile_image(object_path: str) -> None:
+    _delete_image(object_path, "profile")
+
+
+def upload_item_image(image: UploadFile, company_id: UUID) -> tuple[str, str]:
+    return _upload_image(image, company_id, "items", "item")
+
+
+def delete_item_image(object_path: str) -> None:
+    _delete_image(object_path, "item")
