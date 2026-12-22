@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import HTTPException
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.models.access import User
 from app.models.company import Company
@@ -71,3 +71,16 @@ def update_record(
     for field in changes:
         setattr(record, field, normalized_values[field])
     commit(db)
+
+
+def get_form_options[Record: MasterRecord](
+    db: Session,
+    model: type[Record],
+    company_id: UUID,
+    fields: dict[str, InstrumentedAttribute[str | None]],
+) -> dict[str, list[str]]:
+    """Collect distinct non-blank option lists for the requested model fields."""
+    return {
+        key: masters.distinct_values(db, model, company_id, column)
+        for key, column in fields.items()
+    }

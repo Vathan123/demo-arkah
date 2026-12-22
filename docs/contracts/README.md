@@ -2,6 +2,8 @@
 
 These files document the current implemented API. The base path is `/api/v1`; locally the application is available at `http://localhost:8000` when started. FastAPI also exposes interactive documentation at `/docs` and its OpenAPI schema at `/openapi.json`.
 
+**Proposed, not implemented:** [Sales Order API contract](sales-orders.md) has sample requests and responses for the planned Sales Order, fulfilment, billing, returns, payment, expense and edit-approval endpoints. It is linked to the repository's Sales Order flow, implementation plan and database schema.
+
 - [Common conventions](common.md): authentication, CSRF, response envelopes, errors and pagination.
 - [Request and response examples for every endpoint](examples.md).
 - [Authentication and access contracts](access.md): health, login, users, companies, roles, permissions and login history.

@@ -132,6 +132,12 @@ class CustomerRead(MasterContactFields, MasterRead):
     type: CustomerType | None
 
 
+class CustomerFormOptionsRead(BaseModel):
+    registration_types: list[str]
+    statuses: list[str]
+    states: list[str]
+
+
 class TemporaryItemInput(MasterInput):
     item_name: Name
     hsn: str | None = None
@@ -201,6 +207,15 @@ class ItemRead(MasterRead):
     description: str | None
     image_url: str | None
     type: ItemLifecycle | None
+
+
+class ItemFormOptionsRead(BaseModel):
+    taxabilities: list[str]
+    gsts: list[str]
+    brands: list[str]
+    categories: list[str]
+    item_types: list[str]
+    types_of_supply: list[str]
 
 
 class SupplierCreate(RegisteredContactInput):

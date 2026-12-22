@@ -10,6 +10,7 @@ from app.repositories.masters import list_records
 from app.schemas.masters import (
     CompletedCustomerInput,
     CustomerCreate,
+    CustomerFormOptionsRead,
     CustomerLeadInput,
     CustomerPatch,
     CustomerRead,
@@ -41,6 +42,26 @@ def list_customers(pagination: Pagination, db: DbSession, actor: CurrentUser, co
     if type is not None:
         query = query.where(Customer.type == type)
     return page(db, query, pagination, CustomerRead)
+
+
+@router.get("/form-options", response_model=ApiResponse[CustomerFormOptionsRead])
+def get_customer_form_options(db: DbSession, actor: CurrentUser, company_id: UUID):
+    access_service.validate_company(db, company_id, actor)
+    check_permission(actor, "masters.view")
+    options = service.get_form_options(
+        db,
+        Customer,
+        company_id,
+        {
+            "registration_types": Customer.registration_type,
+            "statuses": Customer.status,
+            "states": Customer.state,
+        },
+    )
+    return ApiResponse[CustomerFormOptionsRead](
+        message="Customer form options retrieved",
+        data=CustomerFormOptionsRead(**options),
+    )
 
 
 @router.get("/{customer_id}", response_model=ApiResponse[CustomerRead])

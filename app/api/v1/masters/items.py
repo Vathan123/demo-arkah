@@ -13,8 +13,9 @@ from app.integrations.supabase_storage import delete_item_image, upload_item_ima
 from app.models.masters import Item
 from app.repositories.masters import list_records
 from app.schemas.masters import (
-    ItemCreate,
     ItemConvert,
+    ItemCreate,
+    ItemFormOptionsRead,
     ItemLifecycle,
     ItemPatch,
     ItemRead,
@@ -113,6 +114,29 @@ def list_items(pagination: Pagination, db: DbSession, actor: CurrentUser, compan
     if type is not None:
         query = query.where(Item.type == type)
     return page(db, query, pagination, ItemRead)
+
+
+@router.get("/form-options", response_model=ApiResponse[ItemFormOptionsRead])
+def get_item_form_options(db: DbSession, actor: CurrentUser, company_id: UUID):
+    access_service.validate_company(db, company_id, actor)
+    check_permission(actor, "masters.view")
+    options = service.get_form_options(
+        db,
+        Item,
+        company_id,
+        {
+            "taxabilities": Item.taxability,
+            "gsts": Item.gst,
+            "brands": Item.brand,
+            "categories": Item.category,
+            "item_types": Item.item_type,
+            "types_of_supply": Item.type_of_supply,
+        },
+    )
+    return ApiResponse[ItemFormOptionsRead](
+        message="Item form options retrieved",
+        data=ItemFormOptionsRead(**options),
+    )
 
 
 @router.get("/{item_id}", response_model=ApiResponse[ItemRead])

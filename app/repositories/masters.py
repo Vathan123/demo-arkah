@@ -51,3 +51,23 @@ def find_record[Record: MasterRecord](
     if for_update:
         query = query.with_for_update()
     return db.scalar(query)
+
+
+def distinct_values[Record: MasterRecord](
+    db: Session,
+    model: type[Record],
+    company_id: UUID,
+    column: InstrumentedAttribute[str | None],
+) -> list[str]:
+    """Return sorted distinct non-blank values for a master record column."""
+    query = (
+        select(column)
+        .where(
+            model.company_id == company_id,
+            column.is_not(None),
+            column != "",
+        )
+        .distinct()
+        .order_by(column)
+    )
+    return [value for value in db.scalars(query) if value is not None]
